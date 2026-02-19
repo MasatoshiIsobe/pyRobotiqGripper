@@ -82,12 +82,23 @@ class RobotiqGripper( mm.Instrument ):
             self.portname=portname
         
         #Create a pyserial object to connect to the gripper
-        ser=serial.Serial(self.portname,
-                          BAUDRATE,
-                          BYTESIZE,
-                          PARITY,
-                          STOPBITS,
-                          TIMEOUT)
+        #Support direct TCP connection for ToolComm_Forwarder_URCap
+        if str(self.portname).startswith("socket://"):
+            self.is_tcp = True
+            ser=serial.serial_for_url(self.portname,
+                            BAUDRATE,
+                            BYTESIZE,
+                            PARITY,
+                            STOPBITS,
+                            TIMEOUT)
+        else:
+            self.is_tcp = False
+            ser=serial.Serial(self.portname,
+                            BAUDRATE,
+                            BYTESIZE,
+                            PARITY,
+                            STOPBITS,
+                            TIMEOUT)
 
         #Create the object using parent class contructor
         super().__init__(ser,
@@ -396,6 +407,7 @@ class RobotiqGripper( mm.Instrument ):
         #Activate the gripper
         #rACT=1 Activate Gripper (must stay on after activation routine is
         #completed).
+        self.write_registers(1000,[0b0000000000000000,0,0]) # reset first
         self.write_registers(1000,[0b0000000100000000,0,0])
 
         #Waiting for activation to complete
